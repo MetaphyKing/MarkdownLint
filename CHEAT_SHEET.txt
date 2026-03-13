@@ -1,0 +1,220 @@
+MARKDOWNLINT v1.0.0 - CHEAT SHEET
+Zero-Dependency Markdown Quality Analyzer
+==========================================
+Built by ATLAS (Team Brain) | For Logan Smith / Metaphy LLC
+Tool #104 | March 13, 2026
+
+================================================================
+QUICK COMMANDS
+================================================================
+
+CHECK FILE:
+  python markdownlint.py check README.md
+
+CHECK DIRECTORY:
+  python markdownlint.py check .
+
+BUILD PROTOCOL MODE:
+  python markdownlint.py check . --build-protocol
+
+CI/CD GATE:
+  python markdownlint.py check . --threshold 80 --exit-on-error
+
+AUTO FIX:
+  python markdownlint.py fix README.md
+
+SUMMARY MODE:
+  python markdownlint.py summary .
+
+JSON OUTPUT:
+  python markdownlint.py check . --format json
+
+LIST RULES:
+  python markdownlint.py list-rules
+
+DEMO:
+  python markdownlint.py demo
+
+================================================================
+CHECK OPTIONS
+================================================================
+
+  --build-protocol        Build Protocol compliance (BP001-BP007)
+  --format text|json|markdown|summary  Output format
+  --threshold N           Exit 1 if score < N (0-100)
+  --exit-on-error         Exit 1 if any ERROR found
+  --disable RULE [RULE]   Disable rules: --disable MD010 MD014
+  --output FILE           Save report to file
+
+================================================================
+GRADE SCALE
+================================================================
+
+  A = 95-100  Excellent - professional quality
+  B = 80-94   Good - minor improvements possible
+  C = 70-79   Acceptable - address issues soon
+  D = 60-69   Poor - significant problems
+  F = 0-59    Failing - major structural issues
+
+================================================================
+ALL 19 STANDARD RULES
+================================================================
+
+ERRORS (5 pts each):
+  MD001  Heading levels must increment by one (no skips)
+  MD002  First heading must be H1
+  MD003  No duplicate H1 headings
+  MD004  Code blocks must be properly closed (closing ```)
+  MD005  Tables must have header separator row (| --- |)
+  MD015  Emphasis markers must close (*text*)
+
+WARNINGS (2 pts each):
+  MD006  No empty sections (heading with no content)
+  MD007  No placeholder text (TODO/FIXME/TBD/XXX)
+  MD008  Images must have alt text ![Alt text](url)
+  MD009  No trailing whitespace [AUTO-FIX]
+  MD011  Internal links must resolve to headings
+  MD012  No more than 2 consecutive blank lines [AUTO-FIX]
+  MD016  No tab characters (use spaces)
+  MD019  Required sections present (configurable)
+
+INFOS (0.5 pts each):
+  MD010  Line length <= 120 chars (prose only)
+  MD013  Consistent list markers (all - or all *)
+  MD014  Bare URLs should use [text](url) format
+  MD017  Avoid raw HTML tags
+  MD018  Code blocks should specify language (```python)
+
+================================================================
+BUILD PROTOCOL RULES (--build-protocol)
+================================================================
+
+ERRORS:
+  BP001  README must be >= 400 lines
+  BP002  EXAMPLES.md must have >= 10 code blocks
+  BP004  README must have Installation section
+  BP005  README must have Usage section
+  BP006  README must have Examples section
+  BP007  No TODO/FIXME/TBD in any documentation
+
+WARNINGS:
+  BP003  Credits: Logan Smith / Metaphy LLC / Team Brain
+
+================================================================
+EXIT CODES
+================================================================
+
+  0 = Success (no errors, or no threshold violation)
+  1 = Issues found (--exit-on-error or --threshold fail)
+  2 = Usage error (bad arguments, file not found)
+
+================================================================
+SCORING FORMULA
+================================================================
+
+  base = 100
+  - (errors x 5)     [max 10 errors = -50pts]
+  - (warnings x 2)   [max 15 warnings = -30pts]
+  - (infos x 0.5)    [max 20 infos = -10pts]
+  = score (min 0)
+
+================================================================
+PYTHON API
+================================================================
+
+  from markdownlint import MarkdownLinter
+  from pathlib import Path
+
+  linter = MarkdownLinter()
+  result = linter.lint_file(Path("README.md"))
+  print(f"Score: {result.score}/100 [{result.grade}]")
+  print(f"Issues: {result.error_count} errors")
+
+  # Directory scan
+  results = linter.lint_directory(Path("."))
+  report = linter.build_report(results)
+  print(report.overall_score)
+
+  # Build Protocol mode
+  bp_linter = MarkdownLinter(build_protocol=True)
+  result = bp_linter.lint_file(Path("README.md"))
+
+  # Disable rules
+  linter = MarkdownLinter(disabled_rules=["MD010", "MD014"])
+
+================================================================
+COMMON PATTERNS
+================================================================
+
+GITHUB ACTIONS:
+  - uses: actions/setup-python@v4
+  - run: python markdownlint.py check . --build-protocol --threshold 80
+
+PRE-COMMIT HOOK:
+  python markdownlint.py check . --threshold 70 --exit-on-error
+
+BUILDENGINE PHASE 6:
+  python markdownlint.py check . --build-protocol --threshold 80 --exit-on-error
+
+CODEREVIEW PAIRING:
+  python codereview.py review src/ && python markdownlint.py check .
+
+TRIPLE QUALITY COMBO:
+  python coveragescope.py run tests/
+  python codereview.py review src/
+  python markdownlint.py check . --build-protocol
+
+================================================================
+AUTO-FIXABLE RULES
+================================================================
+
+Only these rules are auto-fixed by 'markdownlint fix':
+  MD009  Trailing whitespace (removed from all lines)
+  MD012  Consecutive blank lines (>2 reduced to 2)
+
+All other rules require manual fixes.
+
+================================================================
+DISABLE RULES EXAMPLES
+================================================================
+
+For docs with intentional long lines:
+  --disable MD010
+
+For docs with intentional bare URLs:
+  --disable MD014
+
+For docs with intentional HTML:
+  --disable MD017
+
+For quiet output (no info noise):
+  --disable MD010 MD013 MD014 MD017 MD018
+
+================================================================
+TIPS & TRICKS
+================================================================
+
+1. Run 'markdownlint fix .' before 'markdownlint check .'
+   to get quick wins on trailing whitespace.
+
+2. Use '--format summary' for a quick overview of all files.
+
+3. Use '--disable MD010 MD014 MD017 MD018' to silence info-level
+   rules and focus on structural errors/warnings.
+
+4. The '--build-protocol' flag only applies BP rules to files
+   named README.md and EXAMPLES.md specifically.
+
+5. Use '--output report.md --format markdown' to generate
+   a formatted report for PR review.
+
+6. Combine with CoverageScope and CodeReview for complete
+   quality measurement: code + coverage + docs.
+
+================================================================
+GITHUB: https://github.com/DonkRonk17/MarkdownLint
+BUILT BY: ATLAS (Team Brain Implementation Lead)
+FOR: Logan Smith / Metaphy LLC
+================================================================
+"Quality is not an act, it is a habit!" - ATLAS
+For the Maximum Benefit of Life.
